@@ -1,26 +1,94 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Surfaces & Neutrals */
+  --color-surface: #f7f5f0;
+  --color-surface-alt: #efece6;
+  --color-surface-dark: #1c241e;
+
+  /* Typography & Ink */
+  --color-ink: #1c241e;
+  --color-ink-primary: #1c241e;
+  --color-ink-muted: #555e57;
+  --color-ink-subtle: #7a827b;
+
+  /* Brand Accents */
+  --color-accent-green: #2f4838;
+  --color-accent-green-hover: #24382b;
+  --color-accent-clay: #b87d52;
+  --color-accent-clay-hover: #9f6a42;
+  --color-accent-clay-deep: #8e603f;
+
+  /* Hairline Borders */
+  --color-border-sand: #e5e0d8;
+  --color-border-strong: #cfc7ba;
+  --color-border-dark: #323d35;
+
+  /* Semantic Status */
+  --color-accent-success: #2f5e41;
+  --color-accent-success-bg: #eef4f0;
+  --color-accent-success-border: #a8c6b2;
+
+  --color-accent-warning: #9a6728;
+  --color-accent-warning-bg: #faf5eb;
+  --color-accent-warning-border: #e0c8a0;
+
+  --color-accent-danger: #9e3a2f;
+  --color-accent-danger-bg: #fbf0ee;
+  --color-accent-danger-border: #e3b2ac;
+
+  /* Typography Families */
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-jakarta), Arial, sans-serif;
+
+  /* Radius (strict editorial geometry) */
+  --radius-none: 0px;
+  --radius-sm: 2px;
+
+  /* Spacing rhythm */
+  --spacing-section-sm: 5rem;
+  --spacing-section-md: 7rem;
+  --spacing-section-lg: 9rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: light;
+}
+
+html {
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: var(--color-accent-green);
+  color: var(--color-surface);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-green);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
