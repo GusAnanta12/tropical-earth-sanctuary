@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 const NAV_LINKS = [
   { href: "/villas", label: "Villas" },
   { href: "/experiences", label: "Experiences" },
-  { href: "/contact", label: "Contact" },
 ] as const;
 
 export function Navbar() {
@@ -59,7 +58,7 @@ export function Navbar() {
           "fixed inset-x-0 top-0 z-50 transition-colors duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
           useSolidSurface
             ? "border-b border-border-sand bg-surface/95 text-ink backdrop-blur-sm"
-            : "border-b border-transparent bg-transparent text-surface"
+            : "border-b border-transparent bg-transparent text-surface",
         )}
       >
         <div className="mx-auto flex h-20 max-w-[1360px] items-center justify-between px-5 sm:px-8 lg:px-12">
@@ -78,7 +77,8 @@ export function Navbar() {
             <ul className="flex items-center gap-8">
               {NAV_LINKS.map((link) => {
                 const isActive =
-                  pathname === link.href || pathname.startsWith(`${link.href}/`);
+                  pathname === link.href ||
+                  pathname.startsWith(`${link.href}/`);
 
                 return (
                   <li key={link.href}>
@@ -93,7 +93,7 @@ export function Navbar() {
                             : "text-ink hover:text-accent-clay-deep"
                           : isActive
                             ? "text-surface"
-                            : "text-surface/85 hover:text-surface"
+                            : "text-surface/85 hover:text-surface",
                       )}
                     >
                       {link.label}
@@ -102,7 +102,7 @@ export function Navbar() {
                           aria-hidden="true"
                           className={cn(
                             "absolute inset-x-0 -bottom-0.5 h-px",
-                            useSolidSurface ? "bg-accent-green" : "bg-surface"
+                            useSolidSurface ? "bg-accent-green" : "bg-surface",
                           )}
                         />
                       )}
@@ -113,12 +113,12 @@ export function Navbar() {
             </ul>
 
             <Link
-              href="/contact"
+              href="/reserve"
               className={cn(
-                "inline-flex items-center pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors duration-300",
+                "inline-flex h-10 items-center justify-center rounded-none border px-6 text-[11px] font-semibold uppercase tracking-[0.18em] transition-colors duration-300",
                 useSolidSurface
                   ? "border-ink text-ink hover:border-accent-clay-deep hover:text-accent-clay-deep"
-                  : "border-surface text-surface hover:border-surface/70 hover:text-surface/80"
+                  : "border-surface/80 text-surface hover:border-surface hover:bg-surface hover:text-ink",
               )}
             >
               Reserve
@@ -128,13 +128,15 @@ export function Navbar() {
           <button
             ref={toggleButtonRef}
             type="button"
-            aria-label={isMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+            aria-label={
+              isMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"
+            }
             aria-expanded={isMenuOpen}
             aria-controls="mobile-navigation-drawer"
             onClick={() => setIsMenuOpen((prev) => !prev)}
             className={cn(
               "inline-flex h-11 w-11 items-center justify-center rounded-none md:hidden",
-              useSolidSurface ? "text-ink" : "text-surface"
+              useSolidSurface ? "text-ink" : "text-surface",
             )}
           >
             <svg
@@ -200,7 +202,8 @@ export function Navbar() {
             <ul className="divide-y divide-border-sand border-y border-border-sand">
               {NAV_LINKS.map((link) => {
                 const isActive =
-                  pathname === link.href || pathname.startsWith(`${link.href}/`);
+                  pathname === link.href ||
+                  pathname.startsWith(`${link.href}/`);
 
                 return (
                   <li key={link.href}>
@@ -212,7 +215,7 @@ export function Navbar() {
                         "flex items-center justify-between py-5 font-serif text-3xl font-normal tracking-[-0.02em] transition-colors",
                         isActive
                           ? "text-accent-green"
-                          : "text-ink hover:text-accent-clay-deep"
+                          : "text-ink hover:text-accent-clay-deep",
                       )}
                     >
                       <span>{link.label}</span>
@@ -230,7 +233,7 @@ export function Navbar() {
 
             <div className="mt-10">
               <Link
-                href="/contact"
+                href="/reserve"
                 onClick={() => setIsMenuOpen(false)}
                 className="inline-flex h-12 w-full items-center justify-center rounded-none bg-accent-green px-7 text-xs font-medium uppercase tracking-[0.16em] text-surface transition-colors hover:bg-accent-green-hover"
               >
