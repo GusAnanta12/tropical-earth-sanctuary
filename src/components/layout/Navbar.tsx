@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const NAV_LINKS = [
   { href: "/villas", label: "Villas" },
   { href: "/experiences", label: "Experiences" },
+  { href: "/spa", label: "Spa" },
 ] as const;
 
 export function Navbar() {
