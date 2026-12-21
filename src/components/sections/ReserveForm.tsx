@@ -1,14 +1,18 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { VILLAS } from "@/data/villas";
+import { EXPERIENCES } from "@/data/experiences";
+import { SPA_TREATMENTS } from "@/data/spa";
 import { cn, formatIDR } from "@/lib/utils";
 
-type ActivePanel = "villa" | "guests" | "dates";
+type ActivePanel = "villa" | "guests" | "dates" | "addons";
 type Step = 1 | 2 | 3;
 
 const DAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const SHORT_DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_NAMES = [
   "January",
   "February",
@@ -54,7 +58,23 @@ function getFirstDayOfMonth(year: number, month: number) {
   return new Date(year, month, 1).getDay();
 }
 
-export function ReserveForm() {
+/** Mengambil daftar hari (0=Min .. 6=Sab) yang tercakup dalam rentang menginap */
+function getStayDaysOfWeek(checkIn: Date | null, checkOut: Date | null): number[] {
+  if (!checkIn || !checkOut) return [];
+  const days = new Set<number>();
+  const current = startOfDay(checkIn);
+  const end = startOfDay(checkOut);
+
+  while (current <= end) {
+    days.add(current.getDay());
+    current.setDate(current.getDate() + 1);
+    if (days.size === 7) break;
+  }
+  return Array.from(days);
+}
+
+function ReserveFormContent() {
+  const searchParams = useSearchParams();
   const [today, setToday] = useState<Date | null>(null);
 
   const [step, setStep] = useState<Step>(1);
@@ -69,7 +89,12 @@ export function ReserveForm() {
   const [checkIn, setCheckIn] = useState<Date | null>(null);
   const [checkOut, setCheckOut] = useState<Date | null>(null);
 
-  // Calendar View State (diinisialisasi di client agar aman dari error prerender)
+  // Add-ons State
+  const [selectedExperiences, setSelectedExperiences] = useState<string[]>([]);
+  const [selectedSpa, setSelectedSpa] = useState<string[]>([]);
+  const [removedNotice, setRemovedNotice] = useState<string | null>(null);
+
+  // Calendar View State
   const [viewYear, setViewYear] = useState<number>(2026);
   const [viewMonth, setViewMonth] = useState<number>(11);
 
@@ -79,6 +104,27 @@ export function ReserveForm() {
     setViewYear(now.getFullYear());
     setViewMonth(now.getMonth());
   }, []);
+
+  // Baca deep-link query params (?villa=, ?experience=, ?spa=)
+  useEffect(() => {
+    const villaParam = searchParams.get("villa");
+    const expParam = searchParams.get("experience");
+    const spaParam = searchParams.get("spa");
+
+    if (villaParam && VILLAS.some((v) => v.slug === villaParam)) {
+      setSelectedVillaSlug(villaParam);
+    }
+    if (expParam && EXPERIENCES.some((e) => e.slug === expParam)) {
+      setSelectedExperiences((prev) =>
+        prev.includes(expParam) ? prev : [...prev, expParam]
+      );
+    }
+    if (spaParam && SPA_TREATMENTS.some((s) => s.slug === spaParam)) {
+      setSelectedSpa((prev) =>
+        prev.includes(spaParam) ? prev : [...prev, spaParam]
+      );
+    }
+  }, [searchParams]);
 
   // Guest Info State (Step 2)
   const [fullName, setFullName] = useState("");
@@ -94,9 +140,76 @@ export function ReserveForm() {
     return Math.max(0, Math.round(diffMs / (1000 * 60 * 60 * 24)));
   }, [checkIn, checkOut]);
 
-  const estimatedTotal = selectedVilla ? selectedVilla.pricePerNight * nights : 0;
-  const canProceedStep1 = Boolean(selectedVilla && checkIn && checkOut && nights > 0);
-  const canSubmitStep2 = Boolean(fullName.trim() && email.trim() && phone.trim());
+  const stayDaysOfWeek = useMemo(
+    () => getStayDaysOfWeek(checkIn, checkOut),
+    [checkIn, checkOut]
+  );
+
+  // Auto-uncheck Experience jika tanggal menginap diubah & jadwal tidak cocok
+  useEffect(() => {
+    if (stayDaysOfWeek.length === 0 || selectedExperiences.length === 0) return;
+
+    const removedTitles: string[] = [];
+    const validSlugs = selectedExperiences.filter((slug) => {
+      const exp = EXPERIENCES.find((e) => e.slug === slug);
+      if (!exp) return false;
+      const isAvailable = exp.availableDays.some((d) =>
+        stayDaysOfWeek.includes(d)
+      );
+      if (!isAvailable) removedTitles.push(exp.title);
+      return isAvailable;
+    });
+
+    if (removedTitles.length > 0) {
+      setSelectedExperiences(validSlugs);
+      setRemovedNotice(
+        `${removedTitles.join(", ")} dilepas karena tidak tersedia pada tanggal menginap Anda.`
+      );
+    } else {
+      setRemovedNotice(null);
+    }
+  }, [stayDaysOfWeek, selectedExperiences]);
+
+  const villaTotal = selectedVilla ? selectedVilla.pricePerNight * nights : 0;
+
+  const experiencesTotal = useMemo(() => {
+    return selectedExperiences.reduce((sum, slug) => {
+      const item = EXPERIENCES.find((e) => e.slug === slug);
+      return sum + (item ? item.pricePerGuest * adults : 0);
+    }, 0);
+  }, [selectedExperiences, adults]);
+
+  const spaTotal = useMemo(() => {
+    return selectedSpa.reduce((sum, slug) => {
+      const item = SPA_TREATMENTS.find((s) => s.slug === slug);
+      return sum + (item ? item.pricePerGuest * adults : 0);
+    }, 0);
+  }, [selectedSpa, adults]);
+
+  const addOnsTotal = experiencesTotal + spaTotal;
+  const totalAddOnsCount = selectedExperiences.length + selectedSpa.length;
+  const estimatedTotal = villaTotal + addOnsTotal;
+
+  const canProceedStep1 = Boolean(
+    selectedVilla && checkIn && checkOut && nights > 0
+  );
+  const canSubmitStep2 = Boolean(
+    fullName.trim() && email.trim() && phone.trim()
+  );
+
+  const toggleExperience = (slug: string, isAvailable: boolean) => {
+    if (!isAvailable) return;
+    setRemovedNotice(null);
+    setSelectedExperiences((prev) =>
+      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
+    );
+  };
+
+  const toggleSpa = (slug: string) => {
+    setSelectedSpa((prev) =>
+      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
+    );
+  };
 
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
@@ -186,7 +299,7 @@ export function ReserveForm() {
                     "cursor-pointer text-ink hover:bg-surface-alt",
                   isInRange && "bg-surface-alt text-ink",
                   (isStart || isEnd) &&
-                    "cursor-pointer bg-accent-clay text-surface font-medium"
+                    "cursor-pointer bg-accent-clay font-medium text-surface"
                 )}
               >
                 {date.getDate()}
@@ -261,7 +374,7 @@ export function ReserveForm() {
         })}
       </nav>
 
-      {/* STEP 1: Split Layout (Summary Kiri + Panel Dinamis Kanan) */}
+      {/* STEP 1 */}
       {step === 1 && (
         <div className="grid grid-cols-1 border border-border-sand bg-surface lg:grid-cols-12">
           {/* Panel Kiri: Sticky Selector Summary */}
@@ -306,7 +419,7 @@ export function ReserveForm() {
                       : "border-border-strong hover:border-ink"
                   )}
                 >
-                  <span className="text-[13px] text-ink tabular-nums">
+                  <span className="text-[13px] tabular-nums text-ink">
                     {adults} {adults === 1 ? "Adult" : "Adults"}
                     {children > 0
                       ? ` · ${children} ${children === 1 ? "Child" : "Children"}`
@@ -325,7 +438,7 @@ export function ReserveForm() {
                     Dates
                   </p>
                   {nights > 0 && (
-                    <span className="text-[11px] font-medium text-accent-clay-deep tabular-nums">
+                    <span className="text-[11px] font-medium tabular-nums text-accent-clay-deep">
                       {nights} {nights === 1 ? "night" : "nights"}
                     </span>
                   )}
@@ -344,7 +457,7 @@ export function ReserveForm() {
                     <span className="block text-[10px] uppercase tracking-[0.14em] text-ink-subtle">
                       Check-in
                     </span>
-                    <span className="mt-0.5 block text-[13px] font-medium text-ink tabular-nums">
+                    <span className="mt-0.5 block text-[13px] font-medium tabular-nums text-ink">
                       {formatShortDate(checkIn)}
                     </span>
                   </div>
@@ -352,27 +465,73 @@ export function ReserveForm() {
                     <span className="block text-[10px] uppercase tracking-[0.14em] text-ink-subtle">
                       Check-out
                     </span>
-                    <span className="mt-0.5 block text-[13px] font-medium text-ink tabular-nums">
+                    <span className="mt-0.5 block text-[13px] font-medium tabular-nums text-ink">
                       {formatShortDate(checkOut)}
                     </span>
                   </div>
                 </button>
               </div>
 
+              {/* Field: Add-ons */}
+              <div>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                  Experiences &amp; Spa
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActivePanel("addons")}
+                  className={cn(
+                    "flex w-full cursor-pointer items-center justify-between rounded-none border bg-surface px-4 py-3.5 text-left transition-colors duration-200",
+                    activePanel === "addons"
+                      ? "border-ink"
+                      : "border-border-strong hover:border-ink"
+                  )}
+                >
+                  <span className="text-[13px] tabular-nums text-ink">
+                    {totalAddOnsCount > 0
+                      ? `${totalAddOnsCount} selected`
+                      : "Optional add-ons"}
+                  </span>
+                  <span aria-hidden="true" className="ml-3 text-xs text-ink-muted">
+                    ▾
+                  </span>
+                </button>
+              </div>
+
+              {/* Notifikasi Auto-Uncheck */}
+              {removedNotice && (
+                <p className="border-l-2 border-accent-clay bg-surface px-3 py-2 text-[12px] leading-relaxed text-ink-muted">
+                  {removedNotice}
+                </p>
+              )}
+
               {/* Estimasi Total */}
               {canProceedStep1 && selectedVilla && (
-                <div className="border-t border-border-sand pt-5">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <span className="text-[12px] text-ink-muted">
-                      Estimated stay ({nights}{" "}
-                      {nights === 1 ? "night" : "nights"})
+                <div className="space-y-2 border-t border-border-sand pt-5 text-[13px]">
+                  <div className="flex justify-between gap-4 text-ink-muted">
+                    <span>
+                      Villa ({nights} {nights === 1 ? "night" : "nights"})
                     </span>
-                    <span className="text-[15px] font-semibold text-ink tabular-nums">
+                    <span className="tabular-nums">{formatIDR(villaTotal)}</span>
+                  </div>
+                  {addOnsTotal > 0 && (
+                    <div className="flex justify-between gap-4 text-ink-muted">
+                      <span>Add-ons ({totalAddOnsCount})</span>
+                      <span className="tabular-nums">
+                        {formatIDR(addOnsTotal)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-baseline justify-between gap-4 border-t border-border-sand pt-2.5">
+                    <span className="text-[12px] font-medium text-ink">
+                      Estimated Total
+                    </span>
+                    <span className="text-[15px] font-semibold tabular-nums text-ink">
                       {formatIDR(estimatedTotal)}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] text-ink-subtle">
-                    Belum termasuk pajak & layanan setempat.
+                  <p className="text-[11px] text-ink-subtle">
+                    Belum termasuk pajak &amp; layanan setempat.
                   </p>
                 </div>
               )}
@@ -395,7 +554,7 @@ export function ReserveForm() {
             </div>
           </aside>
 
-          {/* Panel Kanan: Konten Dinamis */}
+          {/* Panel Kanan */}
           <div className="p-6 sm:p-8 lg:col-span-8 lg:p-12">
             {/* PANEL: VILLA */}
             {activePanel === "villa" && (
@@ -423,7 +582,7 @@ export function ReserveForm() {
                           className={cn(
                             "flex w-full cursor-pointer flex-col justify-between gap-2 py-5 text-left transition-colors duration-200 sm:flex-row sm:items-center",
                             isSelected
-                              ? "bg-surface-alt/60 px-4 -mx-4"
+                              ? "-mx-4 bg-surface-alt/60 px-4"
                               : "hover:opacity-75"
                           )}
                         >
@@ -434,7 +593,7 @@ export function ReserveForm() {
                             <p className="mt-1 font-serif text-2xl font-normal text-ink">
                               {villa.name}
                             </p>
-                            <p className="mt-1 text-[13px] text-ink-muted tabular-nums">
+                            <p className="mt-1 text-[13px] tabular-nums text-ink-muted">
                               {villa.sizeSqm} m² · Max {villa.guests} guests ·{" "}
                               {villa.bedrooms} bedroom
                               {villa.bedrooms > 1 ? "s" : ""}
@@ -442,7 +601,7 @@ export function ReserveForm() {
                           </div>
 
                           <div className="sm:text-right">
-                            <p className="text-[15px] font-medium text-ink tabular-nums">
+                            <p className="text-[15px] font-medium tabular-nums text-ink">
                               {formatIDR(villa.pricePerNight)}
                             </p>
                             <p className="text-[12px] text-ink-muted">/ night</p>
@@ -543,7 +702,7 @@ export function ReserveForm() {
               </div>
             )}
 
-            {/* PANEL: DATES (Dual Month Calendar) */}
+            {/* PANEL: DATES */}
             {activePanel === "dates" && (
               <div>
                 <div className="flex items-center justify-between">
@@ -586,13 +745,170 @@ export function ReserveForm() {
                   {renderMonth(viewYear, viewMonth)}
                   {renderMonth(nextMonthDate.year, nextMonthDate.month)}
                 </div>
+
+                {checkIn && checkOut && (
+                  <div className="mt-10 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setActivePanel("addons")}
+                      className="inline-flex h-11 cursor-pointer items-center justify-center rounded-none border border-border-strong px-7 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink transition-colors hover:border-ink"
+                    >
+                      Explore Add-ons →
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* PANEL: ADD-ONS (EXPERIENCES & SPA) */}
+            {activePanel === "addons" && (
+              <div className="space-y-12">
+                <div>
+                  <h2 className="font-serif text-3xl font-normal tracking-[-0.015em] text-ink">
+                    Curate your <span className="italic">stay</span>
+                  </h2>
+                  <p className="mt-2 text-[14px] text-ink-muted">
+                    Tambahkan aktivitas budaya atau perawatan spa (harga dihitung
+                    untuk {adults} tamu dewasa).
+                  </p>
+                </div>
+
+                {!checkIn || !checkOut ? (
+                  <div className="border border-border-sand bg-surface-alt p-6 text-[14px] text-ink-muted">
+                    Pilih tanggal check-in dan check-out terlebih dahulu agar
+                    kami dapat memvalidasi jadwal aktivitas yang tersedia selama
+                    Anda menginap.
+                    <button
+                      type="button"
+                      onClick={() => setActivePanel("dates")}
+                      className="ml-2 cursor-pointer border-b border-ink text-ink"
+                    >
+                      Pilih tanggal
+                    </button>
+                  </div>
+                ) : null}
+
+                {/* Experiences */}
+                <div>
+                  <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-clay-deep">
+                    Experiences
+                  </p>
+                  <ul className="divide-y divide-border-sand border-y border-border-sand">
+                    {EXPERIENCES.map((exp) => {
+                      const hasDates = stayDaysOfWeek.length > 0;
+                      const isAvailable =
+                        !hasDates ||
+                        exp.availableDays.some((d) =>
+                          stayDaysOfWeek.includes(d)
+                        );
+                      const isSelected = selectedExperiences.includes(exp.slug);
+                      const dayNames = exp.availableDays
+                        .map((d) => SHORT_DAY_NAMES[d])
+                        .join(", ");
+
+                      return (
+                        <li
+                          key={exp.slug}
+                          className={cn(
+                            "flex flex-col justify-between gap-3 py-5 sm:flex-row sm:items-center",
+                            !isAvailable && "opacity-50"
+                          )}
+                        >
+                          <div className="pr-4">
+                            <p className="font-serif text-xl text-ink">
+                              {exp.title}
+                            </p>
+                            <p className="mt-1 text-[12px] text-ink-muted">
+                              {exp.duration} · {exp.schedule}
+                            </p>
+                            {!isAvailable && (
+                              <p className="mt-1 text-[11px] font-medium text-accent-clay-deep">
+                                Unavailable for your selected dates ({dayNames}{" "}
+                                only)
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-5 sm:justify-end">
+                            <span className="text-[14px] font-medium tabular-nums text-ink">
+                              {formatIDR(exp.pricePerGuest)} / pax
+                            </span>
+                            <button
+                              type="button"
+                              disabled={!isAvailable}
+                              onClick={() =>
+                                toggleExperience(exp.slug, isAvailable)
+                              }
+                              className={cn(
+                                "inline-flex h-9 min-w-[96px] items-center justify-center rounded-none border px-4 text-[10px] font-semibold uppercase tracking-[0.16em] transition-colors",
+                                !isAvailable
+                                  ? "cursor-not-allowed border-border-sand text-ink-subtle"
+                                  : isSelected
+                                    ? "cursor-pointer border-accent-green bg-accent-green text-surface"
+                                    : "cursor-pointer border-border-strong text-ink hover:border-ink"
+                              )}
+                            >
+                              {isSelected ? "Added" : "Add"}
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+
+                {/* Spa Treatments */}
+                <div>
+                  <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-clay-deep">
+                    Spa &amp; Wellness
+                  </p>
+                  <ul className="divide-y divide-border-sand border-y border-border-sand">
+                    {SPA_TREATMENTS.map((spa) => {
+                      const isSelected = selectedSpa.includes(spa.slug);
+
+                      return (
+                        <li
+                          key={spa.slug}
+                          className="flex flex-col justify-between gap-3 py-5 sm:flex-row sm:items-center"
+                        >
+                          <div className="pr-4">
+                            <p className="font-serif text-xl text-ink">
+                              {spa.title}
+                            </p>
+                            <p className="mt-1 text-[12px] text-ink-muted">
+                              {spa.duration} · {spa.schedule}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-5 sm:justify-end">
+                            <span className="text-[14px] font-medium tabular-nums text-ink">
+                              {formatIDR(spa.pricePerGuest)} / pax
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => toggleSpa(spa.slug)}
+                              className={cn(
+                                "inline-flex h-9 min-w-[96px] cursor-pointer items-center justify-center rounded-none border px-4 text-[10px] font-semibold uppercase tracking-[0.16em] transition-colors",
+                                isSelected
+                                  ? "border-accent-green bg-accent-green text-surface"
+                                  : "border-border-strong text-ink hover:border-ink"
+                              )}
+                            >
+                              {isSelected ? "Added" : "Add"}
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               </div>
             )}
           </div>
         </div>
       )}
 
-      {/* STEP 2: Guest Details & Special Requests */}
+      {/* STEP 2 */}
       {step === 2 && (
         <form
           onSubmit={handleSubmit}
@@ -609,31 +925,43 @@ export function ReserveForm() {
             <dl className="mt-6 space-y-4 border-t border-border-sand pt-6 text-[13px]">
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-muted">Check-in</dt>
-                <dd className="font-medium text-ink tabular-nums">
+                <dd className="font-medium tabular-nums text-ink">
                   {formatShortDate(checkIn)}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-muted">Check-out</dt>
-                <dd className="font-medium text-ink tabular-nums">
+                <dd className="font-medium tabular-nums text-ink">
                   {formatShortDate(checkOut)}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-muted">Duration</dt>
-                <dd className="font-medium text-ink tabular-nums">
+                <dd className="font-medium tabular-nums text-ink">
                   {nights} {nights === 1 ? "night" : "nights"}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-muted">Guests</dt>
-                <dd className="font-medium text-ink tabular-nums">
+                <dd className="font-medium tabular-nums text-ink">
                   {adults} Adults{children > 0 ? `, ${children} Children` : ""}
                 </dd>
               </div>
+
+              {addOnsTotal > 0 && (
+                <div className="flex justify-between gap-4 border-t border-border-sand pt-4">
+                  <dt className="text-ink-muted">
+                    Add-ons ({totalAddOnsCount})
+                  </dt>
+                  <dd className="font-medium tabular-nums text-ink">
+                    {formatIDR(addOnsTotal)}
+                  </dd>
+                </div>
+              )}
+
               <div className="flex justify-between gap-4 border-t border-border-sand pt-4 text-[15px]">
                 <dt className="font-medium text-ink">Estimated Total</dt>
-                <dd className="font-semibold text-ink tabular-nums">
+                <dd className="font-semibold tabular-nums text-ink">
                   {formatIDR(estimatedTotal)}
                 </dd>
               </div>
@@ -748,7 +1076,7 @@ export function ReserveForm() {
         </form>
       )}
 
-      {/* STEP 3: Confirmation */}
+      {/* STEP 3 */}
       {step === 3 && (
         <div className="mx-auto max-w-2xl border border-border-sand bg-surface p-8 text-center sm:p-14">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-green">
@@ -763,7 +1091,9 @@ export function ReserveForm() {
               {selectedVilla?.name}
             </strong>{" "}
             ({formatShortDate(checkIn)} – {formatShortDate(checkOut)}, {nights}{" "}
-            malam) telah kami terima. Tim reservasi akan menghubungi{" "}
+            malam)
+            {totalAddOnsCount > 0 && ` beserta ${totalAddOnsCount} add-ons`} telah
+            kami terima. Tim reservasi akan menghubungi{" "}
             <strong className="font-medium text-ink">{email}</strong> dalam 24
             jam.
           </p>
@@ -783,11 +1113,19 @@ export function ReserveForm() {
               }}
               className="inline-flex h-11 cursor-pointer items-center justify-center rounded-none bg-accent-green px-7 text-[11px] font-semibold uppercase tracking-[0.16em] text-surface transition-colors hover:bg-accent-green-hover"
             >
-              New Reservation
+              Book Another Stay
             </button>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+export function ReserveForm() {
+  return (
+    <Suspense fallback={null}>
+      <ReserveFormContent />
+    </Suspense>
   );
 }
