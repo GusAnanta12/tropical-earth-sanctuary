@@ -102,12 +102,39 @@ function ExperienceSlider({
         })}
       </div>
 
+      {/* Progress Bar + Kontrol Slide */}
       {total > 1 && (
-        <div className="mt-3 relative h-px w-full bg-border-sand">
-          <div
-            className="absolute inset-y-0 left-0 bg-ink transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{ width: `${progressWidth}%` }}
-          />
+        <div className="mt-4">
+          <div className="relative h-px w-full bg-border-sand">
+            <div
+              className="absolute inset-y-0 left-0 bg-ink transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{ width: `${progressWidth}%` }}
+            />
+          </div>
+
+          <div className="mt-3 flex items-center justify-between gap-4">
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-muted tabular-nums">
+              {String(currentIndex + 1).padStart(2, "0")} /{" "}
+              {String(total).padStart(2, "0")}
+            </p>
+
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={handlePrev}
+                className="cursor-pointer text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted transition-colors hover:text-ink"
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                className="cursor-pointer text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted transition-colors hover:text-ink"
+              >
+                Next
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

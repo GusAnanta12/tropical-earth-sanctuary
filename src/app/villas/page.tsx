@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { VillaCatalog } from "@/components/sections/VillaCatalog";
+import { VillaCatalog } from "@/components/sections/VillaList";
 
 export const metadata: Metadata = {
   title: "Villas",
