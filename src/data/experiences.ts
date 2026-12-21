@@ -12,6 +12,7 @@ export interface Experience {
   description: string;
   duration: string;
   schedule: string;
+  availableDays: number[];
   pricePerGuest: number;
   included: string[];
   images: ExperienceImage[];
@@ -29,6 +30,7 @@ export const EXPERIENCES: Experience[] = [
       "Duduk lebih dekat dengan para penari dan penabuh desa Sayan dalam pertunjukan intim tanpa panggung tinggi. Sebelum pertunjukan dimulai, Anda akan diperkenalkan pada makna gerakan, busana adat, dan kisah klasik di balik setiap tarian.",
     duration: "90 minutes",
     schedule: "Tue, Thu & Sat · 18.00 – 19.30 WITA",
+    availableDays: [2, 4, 6],
     pricePerGuest: 650000,
     included: [
       "Welcome herbal infusion & traditional Balinese snacks",
@@ -61,6 +63,7 @@ export const EXPERIENCES: Experience[] = [
       "Berangkat sebelum matahari tinggi untuk menyusuri jalur setapak alami yang menghubungkan kebun organik resort, pura kecil di tepi lembah, dan terasering sawah tua. Rute disesuaikan dengan ritme Anda agar tetap terasa ringan dan meditatif.",
     duration: "2 hours",
     schedule: "Daily · 06.30 – 08.30 WITA",
+    availableDays: [0, 1, 2, 3, 4, 5, 6],
     pricePerGuest: 480000,
     included: [
       "Local sanctuary guide",
@@ -93,6 +96,7 @@ export const EXPERIENCES: Experience[] = [
       "Sesi pengenalan musik tradisional yang terbuka bagi pemula. Anda akan diajak memahami ritme dasar, cara memukul bilah logam dengan tenang, hingga memainkan satu pola melodi sederhana secara bersama-sama di bale musik terbuka.",
     duration: "75 minutes",
     schedule: "Mon, Wed & Fri · 15.00 – 16.15 WITA",
+    availableDays: [1, 3, 5],
     pricePerGuest: 550000,
     included: [
       "Hands-on gamelan instrument access",
@@ -125,6 +129,7 @@ export const EXPERIENCES: Experience[] = [
       "Dipandu oleh perajin batik setempat, Anda akan mengenal teknik dasar membatik tulis dengan pewarna alami dari daun indigo, kunyit, dan kulit kayu. Kain hasil karya Anda akan dicuci dan dikeringkan untuk dibawa pulang sebagai kenang-kenangan.",
     duration: "2.5 hours",
     schedule: "Daily · 10.00 – 12.30 WITA",
+    availableDays: [0, 1, 2, 3, 4, 5, 6],
     pricePerGuest: 750000,
     included: [
       "Organic cotton cloth & canting tools",
