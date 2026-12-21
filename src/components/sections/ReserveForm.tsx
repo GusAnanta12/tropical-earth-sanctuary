@@ -11,6 +11,7 @@ import { cn, formatIDR } from "@/lib/utils";
 type ActivePanel = "villa" | "guests" | "dates" | "addons";
 type Step = 1 | 2 | 3;
 
+const RESORT_WHATSAPP_NUMBER = "6281337361643";
 const DAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const SHORT_DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_NAMES = [
@@ -315,6 +316,60 @@ function ReserveFormContent() {
     viewMonth === 11
       ? { year: viewYear + 1, month: 0 }
       : { year: viewYear, month: viewMonth + 1 };
+
+const whatsappUrl = useMemo(() => {
+    const expNames = selectedExperiences
+      .map((slug) => EXPERIENCES.find((e) => e.slug === slug)?.title)
+      .filter(Boolean);
+    const spaNames = selectedSpa
+      .map((slug) => SPA_TREATMENTS.find((s) => s.slug === slug)?.title)
+      .filter(Boolean);
+
+    const lines = [
+      "Halo Tropical Earth Ubud, saya ingin mengonfirmasi permintaan reservasi berikut:",
+      "",
+      `*Villa:* ${selectedVilla?.name ?? "-"}`,
+      `*Check-in:* ${formatShortDate(checkIn)}`,
+      `*Check-out:* ${formatShortDate(checkOut)} (${nights} ${nights === 1 ? "night" : "nights"})`,
+      `*Guests:* ${adults} Adults${children > 0 ? `, ${children} Children` : ""}`,
+    ];
+
+    if (expNames.length > 0) {
+      lines.push(`*Experiences:* ${expNames.join(", ")}`);
+    }
+    if (spaNames.length > 0) {
+      lines.push(`*Spa Treatments:* ${spaNames.join(", ")}`);
+    }
+
+    lines.push(
+      `*Estimated Total:* ${formatIDR(estimatedTotal)}`,
+      "",
+      `*Name:* ${fullName}`,
+      `*Email:* ${email}`,
+      `*Phone:* ${phone}`
+    );
+
+    if (specialRequests.trim()) {
+      lines.push(`*Special Requests:* ${specialRequests.trim()}`);
+    }
+
+    const message = encodeURIComponent(lines.join("\n"));
+    return `https://wa.me/${RESORT_WHATSAPP_NUMBER}?text=${message}`;
+  }, [
+    selectedVilla,
+    checkIn,
+    checkOut,
+    nights,
+    adults,
+    children,
+    selectedExperiences,
+    selectedSpa,
+    estimatedTotal,
+    fullName,
+    email,
+    phone,
+    specialRequests,
+  ]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1099,6 +1154,14 @@ function ReserveFormContent() {
           </p>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 items-center justify-center rounded-none bg-accent-green px-7 text-[11px] font-semibold uppercase tracking-[0.16em] text-surface transition-colors hover:bg-accent-green-hover"
+            >
+              Confirm via WhatsApp ↗
+            </a>
             <Link
               href="/"
               className="inline-flex h-11 items-center justify-center rounded-none border border-border-strong px-7 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink transition-colors hover:border-ink"
@@ -1111,7 +1174,7 @@ function ReserveFormContent() {
                 setStep(1);
                 setActivePanel("dates");
               }}
-              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-none bg-accent-green px-7 text-[11px] font-semibold uppercase tracking-[0.16em] text-surface transition-colors hover:bg-accent-green-hover"
+              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-none border border-border-strong px-7 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink transition-colors hover:border-ink"
             >
               Book Another Stay
             </button>
