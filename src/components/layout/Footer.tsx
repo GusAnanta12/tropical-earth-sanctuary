@@ -4,6 +4,7 @@ const FOOTER_LINKS = [
   { href: "/", label: "Home" },
   { href: "/villas", label: "Villas" },
   { href: "/experiences", label: "Experiences" },
+  { href: "/spa", label: "Spa" },
   { href: "/contact", label: "Contact" },
 ] as const;
 
@@ -28,7 +29,7 @@ export function Footer() {
 
           <div className="md:col-span-3 md:col-start-7">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-surface/70">
-              Index
+              Explore
             </p>
             <ul className="mt-5 space-y-3">
               {FOOTER_LINKS.map((link) => (
@@ -46,7 +47,7 @@ export function Footer() {
 
           <div className="md:col-span-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-surface/70">
-              Location & Hours
+              Location &amp; Hours
             </p>
             <address className="mt-5 space-y-3 text-[15px] not-italic leading-[1.65] text-surface/75">
               <p>
@@ -61,10 +62,10 @@ export function Footer() {
               </p>
               <p>
                 <a
-                  href="mailto:stay@tropicalearth.example"
+                  href="mailto:stay@tropicalearth.id"
                   className="border-b border-surface/40 pb-0.5 text-surface/90 transition-colors hover:border-surface hover:text-surface"
                 >
-                  stay@tropicalearth.example
+                  stay@tropicalearth.id
                 </a>
               </p>
             </address>

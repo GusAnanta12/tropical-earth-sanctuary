@@ -1,286 +1,158 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { VILLAS } from "@/data/villas";
+import { useState } from "react";
 
-interface ContactFormProps {
-  defaultVillaSlug?: string;
-}
+const TOPICS = [
+  "General Inquiry",
+  "Villa & Stay Question",
+  "Spa & Wellness",
+  "Private Event / Retreat",
+  "Airport Transfer",
+];
 
-interface FormErrors {
-  name?: string;
-  email?: string;
-  checkIn?: string;
-  checkOut?: string;
-  guests?: string;
-}
+// Ganti dengan nomor WhatsApp asli (format internasional tanpa + atau spasi)
+const WHATSAPP_NUMBER = "6281234567890";
 
-export function ContactForm({ defaultVillaSlug }: ContactFormProps) {
+export function ContactForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [selectedVilla, setSelectedVilla] = useState(
-    defaultVillaSlug && VILLAS.some((v) => v.slug === defaultVillaSlug)
-      ? defaultVillaSlug
-      : VILLAS[0]?.slug ?? ""
-  );
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [guests, setGuests] = useState("2");
-  const [notes, setNotes] = useState("");
-  const [honeypot, setHoneypot] = useState("");
+  const [topic, setTopic] = useState(TOPICS[0]);
+  const [message, setMessage] = useState("");
+  const [submitted, setSubmitted] = useState(false);
 
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
-  const [statusMessage, setStatusMessage] = useState("");
-
-  function validate(): FormErrors {
-    const next: FormErrors = {};
-    if (!name.trim()) next.name = "Nama lengkap wajib diisi.";
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      next.email = "Masukkan alamat email yang valid.";
-    }
-    if (!checkIn) next.checkIn = "Pilih tanggal check-in.";
-    if (!checkOut) next.checkOut = "Pilih tanggal check-out.";
-    if (checkIn && checkOut && checkOut <= checkIn) {
-      next.checkOut = "Tanggal check-out harus setelah check-in.";
-    }
-    const guestCount = Number(guests);
-    if (!Number.isFinite(guestCount) || guestCount < 1 || guestCount > 10) {
-      next.guests = "Jumlah tamu antara 1 hingga 10 orang.";
-    }
-    return next;
-  }
-
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
+  };
 
-    // Proteksi spam sederhana (honeypot)
-    if (honeypot.trim() !== "") {
-      setStatus("error");
-      setStatusMessage("Permintaan tidak dapat diproses.");
-      return;
-    }
+  const whatsappText = encodeURIComponent(
+    `Halo Tropical Earth Sanctuary,\n\nNama: ${name || "-"}\nEmail: ${email || "-"}\nTopik: ${topic}\n\nPesan:\n${message || "-"}`
+  );
 
-    const validationErrors = validate();
-    setErrors(validationErrors);
+  if (submitted) {
+    return (
+      <div className="border border-border-sand bg-surface-alt p-8 md:p-10">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-clay-deep">
+          Message Received
+        </p>
+        <h3 className="mt-3 font-serif text-2xl font-normal text-ink">
+          Thank you, {name || "guest"}.
+        </h3>
+        <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+          Pesan kamu mengenai <strong>{topic}</strong> sudah kami catat. Tim
+          concierge kami akan membalas ke <strong>{email}</strong> sesegera
+          mungkin.
+        </p>
 
-    if (Object.keys(validationErrors).length > 0) {
-      setStatus("error");
-      setStatusMessage("Periksa kembali kolom yang ditandai sebelum mengirim.");
-      return;
-    }
-
-    // Simulasi pengiriman inquiry di frontend
-    setStatus("success");
-    setStatusMessage(
-      `Terima kasih, ${name.trim()}. Permintaan ketersediaan Anda untuk tanggal ${checkIn} hingga ${checkOut} telah tercatat. Tim reservasi kami akan membalas melalui ${email.trim()}.`
+        <div className="mt-8 flex flex-wrap gap-4">
+          <a
+            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${whatsappText}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-11 items-center justify-center rounded-none bg-accent-green px-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-accent-green-hover"
+          >
+            Continue on WhatsApp
+          </a>
+          <button
+            type="button"
+            onClick={() => {
+              setSubmitted(false);
+              setName("");
+              setEmail("");
+              setMessage("");
+            }}
+            className="inline-flex h-11 items-center justify-center rounded-none border border-border-strong px-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink transition-colors hover:border-ink"
+          >
+            Send Another Message
+          </button>
+        </div>
+      </div>
     );
-    setName("");
-    setEmail("");
-    setCheckIn("");
-    setCheckOut("");
-    setGuests("2");
-    setNotes("");
-    setErrors({});
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-8">
-      {/* Honeypot hidden field */}
-      <div className="hidden" aria-hidden="true">
-        <label htmlFor="website">Website</label>
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div>
+        <label
+          htmlFor="contact-name"
+          className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted"
+        >
+          Full Name
+        </label>
         <input
-          id="website"
+          id="contact-name"
           type="text"
-          tabIndex={-1}
-          autoComplete="off"
-          value={honeypot}
-          onChange={(e) => setHoneypot(e.target.value)}
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Nama lengkap kamu"
+          className="mt-2 w-full rounded-none border border-border-sand bg-surface px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-ink"
         />
-      </div>
-
-      {status === "success" && (
-        <div
-          role="status"
-          className="border border-accent-success-border bg-accent-success-bg px-5 py-4 text-[14px] leading-[1.6] text-accent-success"
-        >
-          {statusMessage}
-        </div>
-      )}
-
-      {status === "error" && statusMessage && (
-        <div
-          role="alert"
-          className="border border-accent-danger-border bg-accent-danger-bg px-5 py-4 text-[14px] leading-[1.6] text-accent-danger"
-        >
-          {statusMessage}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="name"
-            className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted"
-          >
-            Full Name
-          </label>
-          <input
-            id="name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Nama Anda"
-            aria-invalid={Boolean(errors.name)}
-            className="mt-2 h-11 w-full rounded-none border-0 border-b border-border-strong bg-transparent px-1 text-[15px] text-ink placeholder:text-ink-subtle focus:border-ink focus:outline-none"
-          />
-          {errors.name && (
-            <p className="mt-2 text-[12px] text-accent-danger">{errors.name}</p>
-          )}
-        </div>
-
-        <div>
-          <label
-            htmlFor="email"
-            className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted"
-          >
-            Email Address
-          </label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="nama@domain.com"
-            aria-invalid={Boolean(errors.email)}
-            className="mt-2 h-11 w-full rounded-none border-0 border-b border-border-strong bg-transparent px-1 text-[15px] text-ink placeholder:text-ink-subtle focus:border-ink focus:outline-none"
-          />
-          {errors.email && (
-            <p className="mt-2 text-[12px] text-accent-danger">
-              {errors.email}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="villa"
-            className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted"
-          >
-            Preferred Villa
-          </label>
-          <select
-            id="villa"
-            value={selectedVilla}
-            onChange={(e) => setSelectedVilla(e.target.value)}
-            className="mt-2 h-11 w-full rounded-none border-0 border-b border-border-strong bg-surface px-1 text-[15px] text-ink focus:border-ink focus:outline-none"
-          >
-            {VILLAS.map((villa) => (
-              <option key={villa.slug} value={villa.slug}>
-                {villa.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label
-            htmlFor="guests"
-            className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted"
-          >
-            Guests
-          </label>
-          <input
-            id="guests"
-            type="number"
-            min={1}
-            max={10}
-            value={guests}
-            onChange={(e) => setGuests(e.target.value)}
-            aria-invalid={Boolean(errors.guests)}
-            className="mt-2 h-11 w-full rounded-none border-0 border-b border-border-strong bg-transparent px-1 text-[15px] tabular-nums text-ink focus:border-ink focus:outline-none"
-          />
-          {errors.guests && (
-            <p className="mt-2 text-[12px] text-accent-danger">
-              {errors.guests}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="checkIn"
-            className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted"
-          >
-            Check-In
-          </label>
-          <input
-            id="checkIn"
-            type="date"
-            value={checkIn}
-            onChange={(e) => setCheckIn(e.target.value)}
-            aria-invalid={Boolean(errors.checkIn)}
-            className="mt-2 h-11 w-full rounded-none border-0 border-b border-border-strong bg-transparent px-1 text-[15px] tabular-nums text-ink focus:border-ink focus:outline-none"
-          />
-          {errors.checkIn && (
-            <p className="mt-2 text-[12px] text-accent-danger">
-              {errors.checkIn}
-            </p>
-          )}
-        </div>
-
-        <div>
-          <label
-            htmlFor="checkOut"
-            className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted"
-          >
-            Check-Out
-          </label>
-          <input
-            id="checkOut"
-            type="date"
-            value={checkOut}
-            onChange={(e) => setCheckOut(e.target.value)}
-            aria-invalid={Boolean(errors.checkOut)}
-            className="mt-2 h-11 w-full rounded-none border-0 border-b border-border-strong bg-transparent px-1 text-[15px] tabular-nums text-ink focus:border-ink focus:outline-none"
-          />
-          {errors.checkOut && (
-            <p className="mt-2 text-[12px] text-accent-danger">
-              {errors.checkOut}
-            </p>
-          )}
-        </div>
       </div>
 
       <div>
         <label
-          htmlFor="notes"
-          className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted"
+          htmlFor="contact-email"
+          className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted"
         >
-          Notes or Requests (Optional)
+          Email Address
         </label>
-        <textarea
-          id="notes"
-          rows={4}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Perkiraan waktu tiba, kebutuhan diet, atau permintaan lain."
-          className="mt-2 w-full rounded-none border-0 border-b border-border-strong bg-transparent px-1 py-2 text-[15px] leading-[1.6] text-ink placeholder:text-ink-subtle focus:border-ink focus:outline-none"
+        <input
+          id="contact-email"
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="nama@email.com"
+          className="mt-2 w-full rounded-none border border-border-sand bg-surface px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-ink"
         />
       </div>
 
-      <div className="pt-2">
-        <button
-          type="submit"
-          className="h-12 w-full rounded-none bg-accent-green px-7 text-xs font-medium uppercase tracking-[0.16em] text-surface transition-colors hover:bg-accent-green-hover sm:w-auto"
+      <div>
+        <label
+          htmlFor="contact-topic"
+          className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted"
         >
-          Send Inquiry
-        </button>
+          Topic
+        </label>
+        <select
+          id="contact-topic"
+          value={topic}
+          onChange={(e) => setTopic(e.target.value)}
+          className="mt-2 w-full rounded-none border border-border-sand bg-surface px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-ink"
+        >
+          {TOPICS.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
       </div>
+
+      <div>
+        <label
+          htmlFor="contact-message"
+          className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted"
+        >
+          Message
+        </label>
+        <textarea
+          id="contact-message"
+          required
+          rows={5}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Tulis pertanyaan, kebutuhan transportasi, atau informasi lain yang kamu butuhkan..."
+          className="mt-2 w-full rounded-none border border-border-sand bg-surface px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-ink"
+        />
+      </div>
+
+      <button
+        type="submit"
+        className="inline-flex h-12 w-full items-center justify-center rounded-none bg-ink px-8 text-[11px] font-semibold uppercase tracking-[0.16em] text-surface transition-colors hover:bg-accent-clay-deep sm:w-auto"
+      >
+        Send Message
+      </button>
     </form>
   );
 }
