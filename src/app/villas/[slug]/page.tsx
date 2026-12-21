@@ -187,15 +187,25 @@ async function VillaDetailContent({ params }: VillaDetailPageProps) {
             </dl>
 
             <Link
-              href={`/contact?villa=${villa.slug}`}
+              href={`/reserve?villa=${villa.slug}`}
               className="mt-8 inline-flex h-12 w-full items-center justify-center rounded-none bg-accent-green px-7 text-xs font-medium uppercase tracking-[0.16em] text-surface transition-colors duration-300 hover:bg-accent-green-hover"
             >
-              Inquire About This Villa
+              Reserve This Villa
             </Link>
 
             <p className="mt-4 text-[13px] leading-[1.5] text-ink-muted">
               Tarif sudah termasuk sarapan musiman di beranda vila. Tidak ada
               pembayaran langsung sebelum ketersediaan dikonfirmasi.
+            </p>
+
+            <p className="mt-5 border-t border-border-sand pt-4 text-center text-[13px] text-ink-muted">
+              Ada pertanyaan khusus?{" "}
+              <Link
+                href="/contact"
+                className="border-b border-ink/40 pb-0.5 text-ink transition-colors hover:border-ink"
+              >
+                Contact us
+              </Link>
             </p>
           </aside>
         </div>
